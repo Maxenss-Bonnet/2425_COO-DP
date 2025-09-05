@@ -7,7 +7,7 @@ import atelier1.view.IView;
 import atelier1.view.ViewConsole;
 
 /**
- * Console e-commerce application.
+ * Console e-commerce application..
  */
 public class Atelier1Launcher {
 
