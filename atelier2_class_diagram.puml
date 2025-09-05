@@ -1,0 +1,258 @@
+@startuml Atelier2_ClassDiagram
+!theme blueprint
+title "Diagramme de Classes - Atelier 2 Design Patterns"
+
+' ===============================
+' PACKAGES DEFINITION
+' ===============================
+
+package "atelier2.model" as model {
+  interface IProduct {
+    + getName(): String
+    + setName(name: String): void
+    + getPrice(): double
+    + setPrice(price: double): void
+    + getId(): int
+    + getDescription(): String
+    + setDescription(description: String): void
+  }
+  
+  class Product {
+    - id: int
+    - name: String  
+    - price: double
+    - description: String
+    --
+    + Product(id: int, name: String, price: double, description: String)
+    + getName(): String
+    + setName(name: String): void
+    + getPrice(): double
+    + setPrice(price: double): void
+    + getId(): int
+    + getDescription(): String
+    + setDescription(description: String): void
+    + hashCode(): int
+    + equals(obj: Object): boolean
+    + toString(): String
+  }
+  
+  class ProductFactory {
+    - {static} PRODUCT_DATA_BASE: Map<Integer, IProduct>
+    --
+    + createProduct(id: int): IProduct
+  }
+  
+  interface IOrder {
+    + addProduct(product: IOrderProduct, qty: int): void
+    + resetOrder(): void
+    + removeProduct(product: IOrderProduct, qty: int): void
+    + processOrder(iPayStrategy: IPayStrategy): boolean
+    + setClosed(): void
+  }
+  
+  class Order {
+    - products: Map<IOrderProduct, Integer>
+    - totalCost: int
+    - isClosed: boolean
+    --
+    + Order()
+    + resetOrder(): void
+    + processOrder(iPayStrategy: IPayStrategy): boolean
+    + addProduct(product: IOrderProduct, qty: int): void
+    + removeProduct(product: IOrderProduct, qty: int): void
+    + setClosed(): void
+    + toString(): String
+  }
+}
+
+package "atelier2.dp.Adapter" as adapter {
+  interface IOrderProduct {
+    + getName(): String
+    + getPrice(): double
+    + getId(): int
+  }
+  
+  class ProductAdapter {
+    - product: IProduct
+    --
+    + ProductAdapter(product: IProduct)
+    + getId(): int
+    + getName(): String
+    + getPrice(): double
+    + toString(): String
+    + hashCode(): int
+    + equals(obj: Object): boolean
+  }
+}
+
+package "atelier2.dp.Observer_Decorator" as observer {
+  interface IObservable {
+    + addObserver(observer: IOrderObserver): void
+    + notifyObservers(message: String): void
+  }
+  
+  interface IOrderObserver {
+    + update(orderToString: String): void
+  }
+  
+  class ObservableOrder {
+    - observers: List<IOrderObserver>
+    - order: IOrder
+    --
+    + ObservableOrder(order: IOrder)
+    + addObserver(observer: IOrderObserver): void
+    + notifyObservers(message: String): void
+    + addProduct(product: IOrderProduct, qty: int): void
+    + removeProduct(product: IOrderProduct, qty: int): void
+    + processOrder(payStrategy: IPayStrategy): boolean
+    + setClosed(): void
+    + resetOrder(): void
+    + toString(): String
+  }
+}
+
+package "atelier2.dp.Strategy_TemplateMethod" as strategy {
+  interface IPayStrategy {
+    + pay(paymentAmount: double): boolean
+  }
+  
+  abstract class AbstractPayStrategy {
+    --
+    + {final} pay(paymentAmount: double): boolean
+    # {abstract} isSignedIn(): boolean
+    # {abstract} paymentMethod(paymentAmount: double): void
+    + toString(): String
+  }
+  
+  class PayByCreditCard {
+    - number: String
+    - date: String
+    - cvv: String
+    - {static} instance: PayByCreditCard
+    --
+    + {static} getInstance(number: String, date: String, cvv: String): PayByCreditCard
+    - PayByCreditCard(number: String, date: String, cvv: String)
+    # isSignedIn(): boolean
+    - isCreditCardNumberOk(): boolean
+    # paymentMethod(paymentAmount: double): void
+  }
+  
+  class PayByPayPal {
+    - {static} PAYPAL_DATA_BASE: Map<String, String>
+    - email: String
+    - password: String
+    - {static} instance: PayByPayPal
+    --
+    + {static} getInstance(email: String, password: String): PayByPayPal
+    - PayByPayPal(email: String, password: String)
+    # isSignedIn(): boolean
+    # paymentMethod(paymentAmount: double): void
+  }
+}
+
+package "atelier2.view" as view {
+  interface IView {
+  }
+  
+  class ViewConsole {
+    --
+    + update(message: String): void
+  }
+}
+
+package "atelier2.simulator" as simulator {
+  interface ISimulator {
+    + go(): void
+  }
+  
+  class Simulator {
+    - consoleView: IOrderObserver
+    --
+    + Simulator(consoleView: IOrderObserver)
+    + go(): void
+    - {static} undo(order: IOrder, product: IOrderProduct, qty: int, isAdd: boolean): void
+    - {static} redo(order: IOrder, product: IOrderProduct, qty: int, isAdd: boolean): void
+  }
+}
+
+package "atelier2.launcher" as launcher {
+  class Atelier2Launcher {
+    --
+    + {static} main(args: String[]): void
+  }
+}
+
+' ===============================
+' RELATIONSHIPS
+' ===============================
+
+' Model relationships
+Product ..|> IProduct : implements
+Order ..|> IOrder : implements
+ProductFactory ..> IProduct : creates
+ProductFactory --> Product : creates instances
+
+' Adapter Pattern relationships
+ProductAdapter ..|> IOrderProduct : implements
+ProductAdapter --> IProduct : adapts
+Order --> IOrderProduct : uses
+
+' Observer/Decorator Pattern relationships  
+ObservableOrder ..|> IOrder : implements
+ObservableOrder ..|> IObservable : implements
+ObservableOrder *--> IOrder : decorates
+ObservableOrder --> IOrderObserver : notifies
+IView --|> IOrderObserver : extends
+ViewConsole ..|> IView : implements
+
+' Strategy/Template Method Pattern relationships
+AbstractPayStrategy ..|> IPayStrategy : implements
+PayByCreditCard --|> AbstractPayStrategy : extends
+PayByPayPal --|> AbstractPayStrategy : extends
+Order --> IPayStrategy : uses
+
+' Application structure relationships
+Simulator ..|> ISimulator : implements
+Simulator --> IOrderObserver : uses
+Atelier2Launcher --> ISimulator : creates
+Atelier2Launcher --> IView : creates
+
+' Usage dependencies
+Simulator ..> ProductFactory : uses
+Simulator ..> Order : uses  
+Simulator ..> ObservableOrder : creates
+Simulator ..> ProductAdapter : uses
+Simulator ..> PayByPayPal : uses
+
+' Cross-package dependencies
+Order --> IOrderProduct : uses (from adapter package)
+Order --> IPayStrategy : uses (from strategy package)
+ObservableOrder --> IOrderProduct : uses (from adapter package) 
+ObservableOrder --> IPayStrategy : uses (from strategy package)
+
+' ===============================
+' DESIGN PATTERNS ANNOTATIONS
+' ===============================
+
+note top of ProductAdapter : "**ADAPTER PATTERN**\nAdapte IProduct vers IOrderProduct"
+
+note top of ObservableOrder : "**DECORATOR PATTERN** +\n**OBSERVER PATTERN**\nDécore Order avec observation"
+
+note top of AbstractPayStrategy : "**TEMPLATE METHOD PATTERN**\nMéthode pay() comme template"
+
+note top of IPayStrategy : "**STRATEGY PATTERN**\nStratégies de paiement interchangeables"
+
+note top of PayByCreditCard : "**SINGLETON PATTERN**\nUne seule instance par getInstance()"
+
+note top of PayByPayPal : "**SINGLETON PATTERN**\nUne seule instance par getInstance()"
+
+note top of ProductFactory : "**FACTORY PATTERN**\nCrée des instances de Product"
+
+' Architecture notes
+note bottom of model : "**COUCHE MODEL**\nModèle métier de base"
+
+note bottom of simulator : "**COUCHE CONTROLLER**\nOrchestre les design patterns"
+
+note bottom of view : "**COUCHE VIEW**\nInterface utilisateur (Observer)"
+
+@enduml

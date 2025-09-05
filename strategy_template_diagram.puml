@@ -1,0 +1,94 @@
+@startuml Strategy_Template_Patterns
+!theme blueprint
+title "Design Patterns: Strategy + Template Method"
+
+' ===============================
+' STRATEGY + TEMPLATE METHOD PATTERNS
+' ===============================
+
+package "Strategy + Template Method" {
+  
+  interface IPayStrategy <<Strategy>> {
+    + pay(paymentAmount: double): boolean
+  }
+  
+  abstract class AbstractPayStrategy <<Template Method>> {
+    --
+    + {final} pay(paymentAmount: double): boolean
+    {method} **TEMPLATE METHOD**
+    {method} 1. isSignedIn() ?
+    {method} 2. paymentMethod(amount)
+    {method} 3. return true/false
+    --
+    # {abstract} isSignedIn(): boolean
+    # {abstract} paymentMethod(paymentAmount: double): void
+  }
+  
+  class PayByCreditCard <<Concrete Strategy>> {
+    - number: String
+    - date: String  
+    - cvv: String
+    - {static} instance: PayByCreditCard
+    --
+    + {static} getInstance(...): PayByCreditCard
+    # isSignedIn(): boolean
+    # paymentMethod(paymentAmount: double): void
+  }
+  
+  class PayByPayPal <<Concrete Strategy>> {
+    - email: String
+    - password: String
+    - {static} instance: PayByPayPal
+    --
+    + {static} getInstance(...): PayByPayPal  
+    # isSignedIn(): boolean
+    # paymentMethod(paymentAmount: double): void
+  }
+}
+
+' Context qui utilise la stratégie
+class Order <<Context>> {
+  --
+  + processOrder(strategy: IPayStrategy): boolean
+}
+
+' ===============================
+' RELATIONSHIPS
+' ===============================
+
+AbstractPayStrategy ..|> IPayStrategy : implements
+PayByCreditCard --|> AbstractPayStrategy : extends
+PayByPayPal --|> AbstractPayStrategy : extends
+
+Order --> IPayStrategy : uses strategy
+
+' ===============================
+' PATTERN ANNOTATIONS
+' ===============================
+
+note top of IPayStrategy : "**STRATEGY PATTERN**\nInterface commune\npour toutes les stratégies"
+
+note left of AbstractPayStrategy : "**TEMPLATE METHOD**\npay() définit l'algorithme:\n1. Vérifier connexion\n2. Exécuter paiement\n3. Retourner résultat"
+
+note bottom of PayByCreditCard : "**Stratégie Concrète**\nImplémente validation\ncarte de crédit"
+
+note bottom of PayByPayPal : "**Stratégie Concrète**\nImplémente validation\ncompte PayPal"
+
+note right of Order : "**CONTEXT**\nUtilise les stratégies\nde paiement"
+
+' Visual flow
+note as N1
+**FLUX D'EXÉCUTION**
+Order.processOrder(strategy)
+  ↓
+strategy.pay(amount)
+  ↓
+AbstractPayStrategy.pay() **[TEMPLATE]**
+  ↓
+1. this.isSignedIn() **[HOOK]**
+2. this.paymentMethod(amount) **[HOOK]**
+  ↓
+Implémentation dans classe concrète
+end note
+
+@enduml

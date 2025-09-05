@@ -1,0 +1,130 @@
+@startuml Payment Strategy and Template Method Architecture
+
+!theme aws-orange
+title Design Patterns : Strategy + Template Method pour le Système de Paiement
+
+skinparam class {
+    BackgroundColor<<Strategy>> LightBlue
+    BackgroundColor<<Template>> LightGreen
+    BackgroundColor<<Context>> LightYellow
+    BackgroundColor<<Client>> LightCoral
+}
+
+package "Model Principal" {
+    interface IOrder {
+        +addProduct(product: IProduct, qty: int)
+        +removeProduct(product: IProduct, qty: int)
+        +setClosed()
+        +processOrderPayByCreditCard(number, date, cvv): String
+        +processOrderPayByPayPal(email, password): String
+    }
+    
+    class Order <<Client>> {
+        -products: Map<IProduct, Integer>
+        -totalCost: int
+        -isClosed: boolean
+        -paymentProcessor: PaymentProcessor
+        +Order()
+        +addProduct(product: IProduct, qty: int)
+        +removeProduct(product: IProduct, qty: int)
+        +setClosed()
+        +processOrderPayByCreditCard(number, date, cvv): String
+        +processOrderPayByPayPal(email, password): String
+        +processOrderWithStrategy(strategy: IPaymentStrategy): String
+    }
+}
+
+package "Payment Package - Design Patterns" {
+    
+    ' Strategy Pattern
+    interface IPaymentStrategy <<Strategy>> {
+        +processPayment(amount: double): String
+        +getPaymentMethodName(): String
+    }
+    
+    ' Template Method Pattern
+    abstract class AbstractPaymentStrategy <<Template>> {
+        +{final} processPayment(amount: double): String
+        #{concrete} isPaymentValid(amount: double): boolean
+        #{abstract} validatePaymentData(): boolean
+        #{abstract} executePayment(amount: double): boolean
+        #{hook} generateSuccessMessage(amount: double): String
+        #{hook} generateErrorMessage(errorMessage: String): String
+    }
+    
+    ' Concrete Strategies
+    class PayByCreditCardStrategy {
+        -cardNumber: String
+        -expirationDate: String
+        -cvv: String
+        +PayByCreditCardStrategy(cardNumber, expirationDate, cvv)
+        +getPaymentMethodName(): String
+        #{concrete} validatePaymentData(): boolean
+        #{concrete} executePayment(amount: double): boolean
+        #{override} generateSuccessMessage(amount: double): String
+    }
+    
+    class PayByPayPalStrategy {
+        -email: String
+        -password: String
+        -{static} PAYPAL_DATABASE: Map<String, String>
+        +PayByPayPalStrategy(email, password)
+        +getPaymentMethodName(): String
+        #{concrete} validatePaymentData(): boolean
+        #{concrete} executePayment(amount: double): boolean
+        #{override} generateSuccessMessage(amount: double): String
+        -maskEmail(email: String): String
+    }
+    
+    ' Context du Strategy Pattern
+    class PaymentProcessor <<Context>> {
+        -paymentStrategy: IPaymentStrategy
+        +PaymentProcessor()
+        +PaymentProcessor(paymentStrategy: IPaymentStrategy)
+        +setPaymentStrategy(paymentStrategy: IPaymentStrategy)
+        +getPaymentStrategy(): IPaymentStrategy
+        +processPayment(amount: double): String
+        +hasPaymentStrategy(): boolean
+        +getCurrentPaymentMethodName(): String
+    }
+}
+
+' Relations principales
+Order ..|> IOrder
+Order *-- PaymentProcessor : "uses"
+
+PaymentProcessor --> IPaymentStrategy : "strategy"
+
+IPaymentStrategy <|.. AbstractPaymentStrategy
+AbstractPaymentStrategy <|-- PayByCreditCardStrategy
+AbstractPaymentStrategy <|-- PayByPayPalStrategy
+
+' Notes explicatives
+note top of IPaymentStrategy : **Strategy Pattern Interface**\nDéfinit le contrat commun\npour toutes les stratégies
+note top of AbstractPaymentStrategy : **Template Method Pattern**\nDéfinit le squelette de l'algorithme\navec des étapes personnalisables
+note right of PaymentProcessor : **Strategy Context**\nUtilise les stratégies de manière\ninterchangeable
+note left of Order : **Client**\nUtilise les patterns pour\ntraiter les paiements
+
+' Légende des patterns
+legend bottom
+|= Couleur |= Pattern |= Description |
+|<back:LightBlue>   </back>| Strategy | Interface et implémentations des stratégies |
+|<back:LightGreen>   </back>| Template Method | Classe abstraite avec algorithme squelette |
+|<back:LightYellow>   </back>| Context | Classe utilisant les stratégies |
+|<back:LightCoral>   </back>| Client | Classe utilisant les patterns |
+endlegend
+
+note as TemplateMethodFlow
+**Template Method Algorithm Flow:**
+1. isPaymentValid(amount) - Validation générale
+2. validatePaymentData() - Validation spécifique ⚡
+3. executePayment(amount) - Traitement spécifique ⚡
+4. generateSuccessMessage() - Message personnalisable 🔧
+
+⚡ = Méthodes abstraites (obligatoires)
+🔧 = Hook methods (optionnelles)
+end note
+
+TemplateMethodFlow .. AbstractPaymentStrategy
+
+@enduml
